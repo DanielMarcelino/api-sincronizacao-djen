@@ -146,3 +146,40 @@ async def get_processos(page: int = Query(
     return await paginate(
         db_session=db_session, model=ProcessoModel,
         schema=ProcessoResponse, page=page, page_size=page_size)
+
+
+@router.get(
+    '/{processo_id}',
+    description=('Este endpoint retorna as informações '
+                 'individuais de um processo cadastrado.'),
+    summary='Método de consulta individual de um processo cadastrado.',
+    responses={
+        status.HTTP_200_OK: {
+            'description': 'Processo encontrado.',
+            'model': ProcessoResponse
+        },
+        status.HTTP_404_NOT_FOUND: {
+            'description': 'Processo não encontrado.',
+            'content': {
+                'application/json': {
+                    'example': {
+                        'detail': 'Não existe processo com ID {processo_id}.'
+                    }
+                }
+            }
+        }
+    },
+    status_code=status.HTTP_200_OK, response_model=ProcessoResponse)
+async def get_processo(processo_id: int = Path(description='ID do processo'),
+                       db_session: AsyncSession = Depends(get_db_session)):
+    query = select(ProcessoModel).where(
+        ProcessoModel.id == processo_id)
+    result = await db_session.execute(query)
+    processo = result.scalar_one_or_none()
+
+    if not processo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f'Não existe processo com ID {processo_id}.')
+
+    return processo
