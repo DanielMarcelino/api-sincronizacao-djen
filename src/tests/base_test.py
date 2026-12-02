@@ -102,7 +102,8 @@ class BaseTest:
             return list(result.scalars().all())
 
     async def _criar_comunicacao(
-        self, processo_id: int, djen_id: int
+        self, processo_id: int, djen_id: int,
+        data: date = date(2026, 12, 1)
     ) -> ComunicacaoModel:
         async with self.db_session_factory() as session:
             comunicacao = ComunicacaoModel(
@@ -115,11 +116,25 @@ class BaseTest:
                 meio_publicacao='DJEN',
                 texto='texto',
                 link_inteiro_teor=None,
-                data_disponibilizacao=date(year=2026, month=12, day=1),
+                data_disponibilizacao=data,
             )
             session.add(comunicacao)
             await session.commit()
             return comunicacao
+
+    async def _criar_varias_comunicacoes(
+        self, processo_id: int, quantidade: int, inicio: int = 1
+    ) -> list[int]:
+        """Cria comunicações com datas crescentes
+        (djen_id maior = mais nova)."""
+        ids = []
+        for i in range(quantidade):
+            djen_id = inicio + i
+            await self._criar_comunicacao(
+                processo_id, djen_id, date(2024, 1, 1 + i)
+            )
+            ids.append(djen_id)
+        return ids
 
     async def _listar_comunicacoes(self) -> list[ComunicacaoModel]:
         async with self.db_session_factory() as session:
