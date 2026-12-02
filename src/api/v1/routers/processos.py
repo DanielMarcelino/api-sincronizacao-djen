@@ -3,6 +3,7 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     HTTPException,
+    Query,
     Path,
     Response,
     status
@@ -14,6 +15,7 @@ from sqlalchemy.future import select
 
 from models.processo import ProcessoModel
 from schemas.processo import ProcessoCreate, ProcessoResponse
+from schemas.paginate import PaginatedResponse, paginate
 from core.deps import get_db_session
 from services.sincronizar_comunicacoes import sincronizar_comunicacoes
 
@@ -125,3 +127,22 @@ async def post_sincronizar_processo(
         'msg': ('Sua solicitação de sincronização foi recebida '
                 'com sucesso e está na fila de processamento.')}
     )
+
+
+@router.get(
+    '/',
+    description=('Este endpoint retorna a lista de '
+                 'processos cadastrados e suas informações.'),
+    summary='Método de consulta de lista de processos cadastrados.',
+    status_code=status.HTTP_200_OK,
+    response_model=PaginatedResponse[ProcessoResponse])
+async def get_processos(page: int = Query(
+                        default=1, description='Número da página atual', gt=0),
+                        page_size: int = Query(
+                            default=20,
+                            description='Quantidade de itens por página',
+                            gt=0, lt=101),
+                        db_session: AsyncSession = Depends(get_db_session)):
+    return await paginate(
+        db_session=db_session, model=ProcessoModel,
+        schema=ProcessoResponse, page=page, page_size=page_size)
