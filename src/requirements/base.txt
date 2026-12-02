@@ -23,3 +23,16 @@ typing_extensions==4.16.0
 urllib3==2.8.0
 uvicorn==0.55.0
 
+# tox requirements
+cachetools==8.0.4
+colorama==0.4.6
+distlib==0.4.4
+filelock==4.3.2
+packaging==26.4
+platformdirs==4.14.9
+pluggy==1.7.0
+pyproject-api==1.12.6
+python-discovery==1.9.9
+tomli_w==1.2.0
+tox==4.67.17
+virtualenv==21.15.14
