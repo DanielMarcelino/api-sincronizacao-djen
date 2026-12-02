@@ -1,4 +1,4 @@
-from api.v1.api import app as api_v1
+from api.v1.api import app as api_v1  # noqa
 
 
 if __name__ == '__main__':
