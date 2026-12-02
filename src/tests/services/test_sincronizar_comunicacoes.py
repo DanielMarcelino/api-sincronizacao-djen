@@ -232,7 +232,8 @@ class TestSincronizadorComunicacoes(BaseTest):
         await sincronizar_comunicacoes(processo.id)
 
         kwargs = self.requests_get.call_args.kwargs
-        assert kwargs['params']['numeroProcesso'] == NUMERO_CNJ
+        assert kwargs['params']['numeroProcesso'] == NUMERO_CNJ.replace(
+            '.', '').replace('-', '')
         assert kwargs['params']['itensPorPagina'] == ITENS_POR_PAGINA
         assert kwargs['headers'] == SincronizadorComunicacoes.HEADERS
 
