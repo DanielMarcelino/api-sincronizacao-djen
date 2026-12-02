@@ -78,7 +78,7 @@ class SincronizadorComunicacoes:
                 )
                 for dados in novas_comunicacoes
             ])
-            
+
             self.processo.ultima_atualizacao = datetime.now(settings.TIME_ZONE)
             await db_session.commit()
 
