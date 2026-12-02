@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 
 from models.processo import ProcessoModel
 from models.comunicacao import ComunicacaoModel
+from schemas.processo import ProcessoCreate
 
 
 @pytest.mark.asyncio
@@ -45,6 +46,8 @@ class BaseTest:
     # ------------------------------------------------------------ helpers
     async def _criar_processo(self, numero: str) -> ProcessoModel:
         async with self.db_session_factory() as session:
+            numero = ProcessoCreate(
+                numero_processo_cnj=numero).numero_processo_cnj
             processo = ProcessoModel(numero_processo_cnj=numero)
             session.add(processo)
             await session.commit()
@@ -64,6 +67,13 @@ class BaseTest:
                 select(ProcessoModel).where(ProcessoModel.id == processo_id)
             )
             return result.scalar_one()
+
+    async def _listar_processos(self) -> list[ProcessoModel]:
+        async with self.db_session_factory() as session:
+            result = await session.execute(
+                select(ProcessoModel).order_by(ProcessoModel.id)
+            )
+            return list(result.scalars().all())
 
     async def _criar_comunicacao(
         self, processo_id: int, djen_id: int
