@@ -1,11 +1,14 @@
 from fastapi import (
     APIRouter,
     Depends,
+    HTTPException,
     Query,
+    Path,
     status
 )
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 
 from models.comunicacao import ComunicacaoModel
 from schemas.comunicacao import ComunicacaoResponse
@@ -48,3 +51,44 @@ async def get_comunicacoes(
                           page=page, page_size=page_size,
                           filters=filters,
                           order_by=order_by)
+
+
+@router.get(
+    '/{comunicacao_id}',
+    description=('Este endpoint retorna os dados de '
+                 'uma comunicação individual.'),
+    summary='Método de consulta de uma comunicação individual.',
+    status_code=status.HTTP_200_OK,
+    response_model=ComunicacaoResponse,
+    responses={
+        status.HTTP_200_OK: {
+            'description': 'Comunicação encontrada.',
+            'model': ComunicacaoResponse
+        },
+        status.HTTP_404_NOT_FOUND: {
+            'description': 'Comunicação não encontrada.',
+            'content': {
+                'application/json': {
+                    'example': {
+                        'detail': ('Não existe comunicação '
+                                   'com ID {comunicacao_id}.')
+                    }
+                }
+            }
+        }
+    }
+)
+async def get_comunicacao(
+    comunicacao_id: int = Path(description='ID de uma comunicação'),
+    db_session: AsyncSession = Depends(get_db_session)
+):
+    query = select(ComunicacaoModel).where(
+        ComunicacaoModel.id == comunicacao_id)
+    result = await db_session.execute(query)
+    comunicacao = result.scalar_one_or_none()
+
+    if not comunicacao:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f'Não existe comunicação com ID {comunicacao_id}.')
+    return comunicacao
