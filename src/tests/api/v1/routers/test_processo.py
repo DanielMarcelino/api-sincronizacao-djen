@@ -3,16 +3,20 @@ from unittest.mock import AsyncMock, patch
 import pytest
 import pytest_asyncio
 
-from core.configs import settings
 from tests.api.v1.routers.base_test import RouterBaseTest
+from core.configs import settings
+
+
+URL_BASE = f'{settings.API_PREFIX}/v1/processos/'
 
 
 @pytest.mark.asyncio
 class TestPostProcesso(RouterBaseTest):
     """Testes do endpoint POST "/" de cadastro de processo."""
 
+    URL = URL_BASE
     NUMERO_CNJ = '0000001-23.2024.8.24.0001'
-    URL = f'{settings.API_PREFIX}/v1/processos/'
+
     # Caminho do módulo do service, onde `sincronizar_comunicacoes` é importado
     PATH_SERVICE = 'api.v1.routers.processos.sincronizar_comunicacoes'
 
@@ -125,9 +129,9 @@ class TestPostSincronizarProcesso(RouterBaseTest):
     """Testes do endpoint POST /{processo_id}/sincronizar.
     """
 
+    URL = f'{URL_BASE}{{processo_id}}/sincronizar'
     NUMERO_CNJ = '0000001-23.2024.8.24.0001'
-    URL = (f'{settings.API_PREFIX}/v1/processos/'
-           '{processo_id}/sincronizar')
+
     # Caminho do módulo do service, onde `sincronizar_comunicacoes` é importado
     PATH_SERVICE = 'api.v1.routers.processos.sincronizar_comunicacoes'
 
@@ -239,3 +243,161 @@ class TestPostSincronizarProcesso(RouterBaseTest):
         response = await self.client.get(self._url(processo.id))
 
         assert response.status_code == 405
+
+
+class TestGetProcessos(RouterBaseTest):
+    """Testes do endpoint GET / (lista paginada de processos)."""
+
+    URL = URL_BASE
+
+    def _numero(self, n: int) -> str:
+        return f'{n:07d}-23.2024.8.24.0001'
+
+    # --------------------------------------------------------- caminho feliz
+    async def test_retorna_200(self):
+        response = await self.client.get(self.URL)
+
+        assert response.status_code == 200
+
+    async def test_banco_vazio_retorna_lista_vazia(self):
+        response = await self.client.get(self.URL)
+
+        body = response.json()
+        assert body['items'] == []
+        assert body['total'] == 0
+
+    async def test_retorna_processos_cadastrados(self):
+        ids = await self._criar_varios_processos(3)
+
+        response = await self.client.get(self.URL)
+
+        body = response.json()
+        assert body['total'] == 3
+        assert {item['id'] for item in body['items']} == set(ids)
+
+    async def test_item_possui_campos_do_processo_response(self):
+        processo = await self._criar_processo(self._numero(1))
+
+        response = await self.client.get(self.URL)
+
+        (item,) = response.json()['items']
+        assert item['id'] == processo.id
+        assert item['numero_processo_cnj'] == self._numero(1)
+        assert isinstance(item['criado_em'], str)
+        assert isinstance(item['ultima_atualizacao'], None | str)
+
+    # ---------------------------------------------------------- valores padrão
+    async def test_valores_padrao_sao_pagina_1_e_20_itens(self):
+        await self._criar_varios_processos(25)
+
+        response = await self.client.get(self.URL)
+
+        body = response.json()
+        assert body['page'] == 1
+        assert body['page_size'] == 20
+        assert len(body['items']) == 20
+        assert body['total'] == 25
+
+    # ------------------------------------------------------------ paginação
+    async def test_page_size_limita_quantidade_de_itens(self):
+        await self._criar_varios_processos(5)
+
+        response = await self.client.get(self.URL, params={'page_size': 2})
+
+        body = response.json()
+        assert len(body['items']) == 2
+        assert body['total'] == 5
+
+    async def test_ultima_pagina_retorna_itens_restantes(self):
+        await self._criar_varios_processos(5)
+
+        response = await self.client.get(
+            self.URL, params={'page': 3, 'page_size': 2}
+        )
+
+        assert len(response.json()['items']) == 1
+
+    async def test_pagina_alem_do_total_retorna_lista_vazia(self):
+        await self._criar_varios_processos(3)
+
+        response = await self.client.get(
+            self.URL, params={'page': 10, 'page_size': 2}
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body['items'] == []
+        assert body['total'] == 3
+
+    async def test_paginas_nao_se_repetem_e_cobrem_todos_os_itens(self):
+        ids = await self._criar_varios_processos(5)
+
+        vistos = []
+        for page in (1, 2, 3):
+            response = await self.client.get(
+                self.URL, params={'page': page, 'page_size': 2}
+            )
+            vistos += [i['id'] for i in response.json()['items']]
+
+        assert len(vistos) == len(set(vistos)) == 5
+        assert set(vistos) == set(ids)
+
+    async def test_page_e_page_size_sao_refletidos_na_resposta(self):
+        await self._criar_varios_processos(5)
+
+        response = await self.client.get(
+            self.URL, params={'page': 2, 'page_size': 2}
+        )
+
+        body = response.json()
+        assert body['page'] == 2
+        assert body['page_size'] == 2
+
+    # ---------------------------------------------------- limites de page_size
+    async def test_page_size_maximo_100_e_aceito(self):
+        response = await self.client.get(self.URL, params={'page_size': 100})
+
+        assert response.status_code == 200
+
+    async def test_page_size_101_retorna_422(self):
+        response = await self.client.get(self.URL, params={'page_size': 101})
+
+        assert response.status_code == 422
+
+    async def test_page_size_zero_retorna_422(self):
+        response = await self.client.get(self.URL, params={'page_size': 0})
+
+        assert response.status_code == 422
+
+    async def test_page_size_negativo_retorna_422(self):
+        response = await self.client.get(self.URL, params={'page_size': -1})
+
+        assert response.status_code == 422
+
+    # --------------------------------------------------------- limites de page
+    async def test_page_zero_retorna_422(self):
+        response = await self.client.get(self.URL, params={'page': 0})
+
+        assert response.status_code == 422
+
+    async def test_page_negativa_retorna_422(self):
+        response = await self.client.get(self.URL, params={'page': -1})
+
+        assert response.status_code == 422
+
+    # ------------------------------------------------------- tipos inválidos
+    async def test_page_nao_numerica_retorna_422(self):
+        response = await self.client.get(self.URL, params={'page': 'abc'})
+
+        assert response.status_code == 422
+
+    async def test_page_size_nao_numerico_retorna_422(self):
+        response = await self.client.get(self.URL, params={'page_size': 'abc'})
+
+        assert response.status_code == 422
+
+    async def test_422_aponta_o_parametro_invalido(self):
+        response = await self.client.get(self.URL, params={'page': 0})
+
+        (erro,) = response.json()['detail']
+        assert erro['loc'] == ['query', 'page']

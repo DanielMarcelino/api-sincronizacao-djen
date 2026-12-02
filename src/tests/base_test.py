@@ -54,6 +54,14 @@ class BaseTest:
             await session.refresh(processo)
             return processo
 
+    async def _criar_varios_processos(self, quantidade: int) -> list[int]:
+        """Cria `quantidade` processos e devolve seus ids."""
+        ids = []
+        for n in range(1, quantidade + 1):
+            processo = await self._criar_processo(f'{n:07d}-23.2024.8.24.0001')
+            ids.append(processo.id)
+        return ids
+
     async def _contar_processos(self) -> int:
         async with self.db_session_factory() as session:
             result = await session.execute(
