@@ -183,3 +183,44 @@ async def get_processo(processo_id: int = Path(description='ID do processo'),
             detail=f'Não existe processo com ID {processo_id}.')
 
     return processo
+
+
+@router.delete(
+    '/{processo_id}',
+    description=('Este endpoint apaga um processo '
+                 'cadastrado identificado pelo seu ID.'),
+    summary='Método de exclusão de um processo cadastrado.',
+    responses={
+            status.HTTP_204_NO_CONTENT: {
+                'description': 'Processo apagado.',
+            },
+        status.HTTP_404_NOT_FOUND: {
+                'description': 'Processo não encontrado.',
+                'content': {
+                    'application/json': {
+                        'example': {
+                            'detail': ('Não existe processo '
+                                       'com ID {processo_id}.')
+                        }
+                    }
+                }
+            }
+    },
+    status_code=status.HTTP_204_NO_CONTENT)
+async def delete_processo(
+    processo_id: int = Path(description='ID do processo'),
+    db_session: AsyncSession = Depends(get_db_session)
+):
+
+    async with db_session.begin():
+        query = select(ProcessoModel).where(ProcessoModel.id == processo_id)
+        result = await db_session.execute(query)
+        processo = result.scalar_one_or_none()
+
+        if processo:
+            await db_session.delete(processo)
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f'Não existe processo com ID {processo_id}.')
