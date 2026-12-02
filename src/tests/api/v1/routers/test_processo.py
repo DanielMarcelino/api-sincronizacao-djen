@@ -401,3 +401,95 @@ class TestGetProcessos(RouterBaseTest):
 
         (erro,) = response.json()['detail']
         assert erro['loc'] == ['query', 'page']
+
+
+class TestGetProcesso(RouterBaseTest):
+    """Testes do endpoint GET /{processo_id}."""
+
+    URL = URL_BASE + '{processo_id}'
+
+    NUMERO_CNJ = '0000001-23.2024.8.24.0001'
+    OUTRO_NUMERO_CNJ = '0000002-45.2024.8.24.0001'
+
+    def _url(self, processo_id: int | str | float = 1) -> str:
+        return self.URL.format(processo_id=processo_id)
+
+    # ------------------------------------------------------ processo existe
+    async def test_processo_existente_retorna_200(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        response = await self.client.get(self._url(processo.id))
+
+        assert response.status_code == 200
+
+    async def test_retorna_dados_do_processo(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        response = await self.client.get(self._url(processo.id))
+
+        body = response.json()
+        assert body['id'] == processo.id
+        assert body['numero_processo_cnj'] == self.NUMERO_CNJ
+        assert isinstance(body['criado_em'], str)
+        assert isinstance(body['ultima_atualizacao'], None | str)
+
+    async def test_retorna_apenas_o_processo_solicitado(self):
+        await self._criar_processo(self.NUMERO_CNJ)
+        alvo = await self._criar_processo(self.OUTRO_NUMERO_CNJ)
+
+        response = await self.client.get(self._url(alvo.id))
+
+        body = response.json()
+        assert body['id'] == alvo.id
+        assert body['numero_processo_cnj'] == self.OUTRO_NUMERO_CNJ
+
+    async def test_consulta_nao_altera_o_banco(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        await self.client.get(self._url(processo.id))
+        await self.client.get(self._url(processo.id))
+
+        assert await self._contar_processos() == 1
+
+    # --------------------------------------------------- processo inexistente
+    async def test_processo_inexistente_retorna_404(self):
+        response = await self.client.get(self._url(999))
+
+        assert response.status_code == 404
+
+    async def test_processo_inexistente_retorna_detail_com_o_id(self):
+        response = await self.client.get(self._url(999))
+
+        assert response.json() == {'detail': 'Não existe processo com ID 999.'}
+
+    async def test_banco_vazio_retorna_404(self):
+        response = await self.client.get(self._url(1))
+
+        assert response.status_code == 404
+
+    async def test_id_zero_retorna_404(self):
+        response = await self.client.get(self._url(0))
+
+        assert response.status_code == 404
+
+    async def test_id_negativo_retorna_404(self):
+        response = await self.client.get(self._url(-1))
+
+        assert response.status_code == 404
+
+    # ------------------------------------------------------------ validação
+    async def test_id_nao_numerico_retorna_422(self):
+        response = await self.client.get(self._url('abc'))
+
+        assert response.status_code == 422
+
+    async def test_id_decimal_retorna_422(self):
+        response = await self.client.get(self._url('1.5'))
+
+        assert response.status_code == 422
+
+    async def test_422_aponta_o_parametro_invalido(self):
+        response = await self.client.get(self._url('abc'))
+
+        (erro,) = response.json()['detail']
+        assert erro['loc'] == ['path', 'processo_id']
