@@ -1,0 +1,93 @@
+from datetime import date
+
+import pytest
+import pytest_asyncio
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.pool import StaticPool
+
+from models.processo import ProcessoModel
+from models.comunicacao import ComunicacaoModel
+
+
+@pytest.mark.asyncio
+class BaseTest:
+    """Base reutilizável de recursos para construir casos de teste.
+
+    Cria o banco em memória e implementa halpers para
+    cadastrar e consultar registros no banco.
+    """
+
+    @pytest_asyncio.fixture(autouse=True)
+    async def setup(self):
+        """Cria banco em memória."""
+        self.engine = create_async_engine(
+            'sqlite+aiosqlite:///:memory:',
+            poolclass=StaticPool,
+            connect_args={'check_same_thread': False},
+        )
+        async with self.engine.begin() as conn:
+            await conn.run_sync(ProcessoModel.metadata.create_all)
+            await conn.run_sync(ComunicacaoModel.metadata.create_all)
+
+        self.db_session_factory = async_sessionmaker(
+            self.engine, class_=AsyncSession, expire_on_commit=False
+        )
+
+        yield
+
+        await self.engine.dispose()
+
+    # ------------------------------------------------------------ helpers
+    async def _criar_processo(self, numero: str) -> ProcessoModel:
+        async with self.db_session_factory() as session:
+            processo = ProcessoModel(numero_processo_cnj=numero)
+            session.add(processo)
+            await session.commit()
+            await session.refresh(processo)
+            return processo
+
+    async def _contar_processos(self) -> int:
+        async with self.db_session_factory() as session:
+            result = await session.execute(
+                select(func.count()).select_from(ProcessoModel)
+            )
+            return result.scalar_one()
+
+    async def _obter_processo(self, processo_id: int) -> ProcessoModel:
+        async with self.db_session_factory() as session:
+            result = await session.execute(
+                select(ProcessoModel).where(ProcessoModel.id == processo_id)
+            )
+            return result.scalar_one()
+
+    async def _criar_comunicacao(
+        self, processo_id: int, djen_id: int
+    ) -> ComunicacaoModel:
+        async with self.db_session_factory() as session:
+            comunicacao = ComunicacaoModel(
+                fk_comunicacao_processo_id=processo_id,
+                djen_id=djen_id,
+                djen_hash=f'hash-{djen_id}',
+                sigla_tribunal='TJSC',
+                tipo_comunicacao='Intimação',
+                orgao_julgador='1ª Vara Cível',
+                meio_publicacao='DJEN',
+                texto='texto',
+                link_inteiro_teor=None,
+                data_disponibilizacao=date(year=2026, month=12, day=1),
+            )
+            session.add(comunicacao)
+            await session.commit()
+            return comunicacao
+
+    async def _listar_comunicacoes(self) -> list[ComunicacaoModel]:
+        async with self.db_session_factory() as session:
+            result = await session.execute(
+                select(ComunicacaoModel).order_by(ComunicacaoModel.djen_id)
+            )
+            return list(result.scalars().all())
