@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import func, select
+from sqlalchemy import func, select, event
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -31,6 +31,17 @@ class BaseTest:
             poolclass=StaticPool,
             connect_args={'check_same_thread': False},
         )
+
+        # Esse trecho liga o suporte a chaves estrangeiras do SQLite
+        # em toda conexão que o engine abrir.
+        # Essa implementação força a exclusão em cascata de registros
+        # relacionados por FKs.
+        @event.listens_for(self.engine.sync_engine, 'connect')
+        def _fk_on(dbapi_conn, _):
+            cursor = dbapi_conn.cursor()
+            cursor.execute('PRAGMA foreign_keys=ON')
+            cursor.close()
+
         async with self.engine.begin() as conn:
             await conn.run_sync(ProcessoModel.metadata.create_all)
             await conn.run_sync(ComunicacaoModel.metadata.create_all)
@@ -76,6 +87,13 @@ class BaseTest:
             )
             return result.scalar_one()
 
+    async def _existe_processo(self, processo_id: int) -> bool:
+        async with self.db_session_factory() as session:
+            result = await session.execute(
+                select(ProcessoModel).where(ProcessoModel.id == processo_id)
+            )
+            return result.scalar_one_or_none() is not None
+
     async def _listar_processos(self) -> list[ProcessoModel]:
         async with self.db_session_factory() as session:
             result = await session.execute(
@@ -109,3 +127,10 @@ class BaseTest:
                 select(ComunicacaoModel).order_by(ComunicacaoModel.djen_id)
             )
             return list(result.scalars().all())
+
+    async def _contar_comunicacoes(self) -> int:
+        async with self.db_session_factory() as session:
+            result = await session.execute(
+                select(func.count()).select_from(ComunicacaoModel)
+            )
+            return result.scalar_one()

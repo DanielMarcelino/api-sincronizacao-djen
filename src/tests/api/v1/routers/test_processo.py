@@ -493,3 +493,129 @@ class TestGetProcesso(RouterBaseTest):
 
         (erro,) = response.json()['detail']
         assert erro['loc'] == ['path', 'processo_id']
+
+
+class TestDeleteProcesso(RouterBaseTest):
+    """Testes do endpoint DELETE /{processo_id}."""
+
+    URL = URL_BASE + '{processo_id}'
+
+    NUMERO_CNJ = '0000001-23.2024.8.24.0001'
+    OUTRO_NUMERO_CNJ = '0000002-45.2024.8.24.0001'
+
+    def _url(self, processo_id: int | str | float = 1) -> str:
+        return self.URL.format(processo_id=processo_id)
+
+    # ------------------------------------------------------ processo existe
+    async def test_processo_existente_retorna_204(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        response = await self.client.delete(self._url(processo.id))
+
+        assert response.status_code == 204
+
+    async def test_resposta_204_nao_tem_corpo(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        response = await self.client.delete(self._url(processo.id))
+
+        assert response.content == b''
+
+    async def test_processo_e_removido_do_banco(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        await self.client.delete(self._url(processo.id))
+
+        assert not await self._existe_processo(processo.id)
+        assert await self._contar_processos() == 0
+
+    async def test_apos_apagar_consulta_individual_retorna_404(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        await self.client.delete(self._url(processo.id))
+        response = await self.client.get(self._url(processo.id))
+
+        assert response.status_code == 404
+
+    async def test_apaga_apenas_o_processo_solicitado(self):
+        mantido = await self._criar_processo(self.NUMERO_CNJ)
+        alvo = await self._criar_processo(self.OUTRO_NUMERO_CNJ)
+
+        await self.client.delete(self._url(alvo.id))
+
+        assert not await self._existe_processo(alvo.id)
+        assert await self._existe_processo(mantido.id)
+        assert await self._contar_processos() == 1
+
+    async def test_apagar_duas_vezes_retorna_404_na_segunda(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        r1 = await self.client.delete(self._url(processo.id))
+        r2 = await self.client.delete(self._url(processo.id))
+
+        assert r1.status_code == 204
+        assert r2.status_code == 404
+
+    # ------------------------------------------------ comunicações vinculadas
+    async def test_apagar_processo_remove_suas_comunicacoes(self):
+        """Depende de cascade no model (ver observação abaixo)."""
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+        await self._criar_comunicacao(processo.id, djen_id=1)
+        await self._criar_comunicacao(processo.id, djen_id=2)
+
+        response = await self.client.delete(self._url(processo.id))
+
+        assert response.status_code == 204
+        assert await self._contar_comunicacoes() == 0
+
+    async def test_apagar_processo_preserva_comunicacoes_de_outros(self):
+        apagado = await self._criar_processo(self.NUMERO_CNJ)
+        mantido = await self._criar_processo(self.OUTRO_NUMERO_CNJ)
+        await self._criar_comunicacao(apagado.id, djen_id=1)
+        await self._criar_comunicacao(mantido.id, djen_id=2)
+
+        await self.client.delete(self._url(apagado.id))
+
+        assert await self._contar_comunicacoes() == 1
+
+    # --------------------------------------------------- processo inexistente
+    async def test_processo_inexistente_retorna_404(self):
+        response = await self.client.delete(self._url(999))
+
+        assert response.status_code == 404
+
+    async def test_processo_inexistente_retorna_detail_com_o_id(self):
+        response = await self.client.delete(self._url(999))
+
+        assert response.json() == {'detail': 'Não existe processo com ID 999.'}
+
+    async def test_processo_inexistente_nao_altera_o_banco(self):
+        await self._criar_processo(self.NUMERO_CNJ)
+
+        await self.client.delete(self._url(999))
+
+        assert await self._contar_processos() == 1
+
+    async def test_id_zero_retorna_404(self):
+        response = await self.client.delete(self._url(0))
+
+        assert response.status_code == 404
+
+    async def test_id_negativo_retorna_404(self):
+        response = await self.client.delete(self._url(-1))
+
+        assert response.status_code == 404
+
+    # ------------------------------------------------------------ validação
+    async def test_id_nao_numerico_retorna_422(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+
+        response = await self.client.delete(self._url('abc'))
+
+        assert response.status_code == 422
+        assert await self._existe_processo(processo.id)
+
+    async def test_id_decimal_retorna_422(self):
+        response = await self.client.delete(self._url('1.5'))
+
+        assert response.status_code == 422
