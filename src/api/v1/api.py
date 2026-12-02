@@ -1,14 +1,22 @@
 from fastapi import FastAPI, APIRouter
 
-from api.v1.routers import processos
+from api.v1.routers import processos, comunicacoes
 from core.configs import settings
 
 
 VERSION_PREFIX = '/v1'
 
 api_router = APIRouter()
+
 api_router.include_router(
-    processos.router, prefix=f'{VERSION_PREFIX}/processos', tags=["Processos"])
+    processos.router,
+    prefix=f'{VERSION_PREFIX}/processos',
+    tags=["Processos"])
+
+api_router.include_router(
+    comunicacoes.router,
+    prefix=f'{VERSION_PREFIX}/comunicacoes',
+    tags=["Comunicações"])
 
 app = FastAPI(
     title=(

@@ -74,7 +74,7 @@ async def paginate(
     query = (
         select(model)
         .where(*filters)
-        .order_by(model.id, *order_by)  # type: ignore[attr-defined]
+        .order_by(*order_by, model.id)  # type: ignore[attr-defined]
         .offset(offset)
         .limit(page_size)
     )
