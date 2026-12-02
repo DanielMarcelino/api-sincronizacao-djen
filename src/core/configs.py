@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     """
     Configurações gerais usadas na aplicação.
     """
-    API_V1_STR: str = '/api/v1'
+    API_PREFIX: str = '/api'
     DB_URL: str = (
         'postgresql+asyncpg://root:k4aVuM95FNaJ@localhost:5432'
         '/api_comunicacoes'
