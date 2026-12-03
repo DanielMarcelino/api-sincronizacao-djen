@@ -26,14 +26,13 @@ router = APIRouter()
 @router.post(
     '/',
     description=(
-        'Este endpoint cadastra o número de um novo processo para '
-        'ser monitorado. \nApós a confirmação do cadastro, as '
+        'Este endpoint cadastra o número de um processo para '
+        'sincronizar suas publicações. \nApós a confirmação do cadastro, as '
         'publicações serão buscadas em segundo plano. '
-        'Caso existam publicações para o processo cadadastrado, '
+        'Caso existam publicações para o processo cadastrado, '
         'estarão disponiveis em alguns instantes.'
     ),
-    summary=('Método de cadastro de um novo '
-             'processo para ser monitorado.'),
+    summary=('Método de cadastro de um proceso.'),
     responses={
         status.HTTP_201_CREATED: {
             'description': 'Processo cadastrado com sucesso.',
@@ -74,8 +73,8 @@ async def post_processo(processo_create: ProcessoCreate, response: Response,
 
 
 @router.post('/{processo_id}/sincronizar', description=(
-    'Este endpoint dispara uma tarefa em segundo plano responsável por '
-    'sincronizar novas publicações de um processo cadastrado.'),
+    'Este endpoint solicita a execução uma nova sincronização '
+    'de publicações de um processo cadastrado'),
     summary=('Método de iniciar uma sincronização '
              'de novas comunicações de um processo.'),
     responses={
