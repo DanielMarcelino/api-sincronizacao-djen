@@ -19,13 +19,12 @@ api_router.include_router(
     tags=["Comunicações"])
 
 app = FastAPI(
-    title='DJEN Sync API',
+    title='Monitor de Processos e Comunicações do DJEN',
     version='1.0.0',
     description=(
-        'Uma serviço de API para cadastrar processos '
-        'e sincronizar suas comunicações processuais publicadas '
-        'no Diário de Justiça Eletrônico Nacional e '
-        'Plataforma de Editais (DJEN).'
+        'API REST para cadastrar números de processos judiciais '
+        '(padrão CNJ) e sincronizar, em segundo plano, as comunicações '
+        'publicadas no DJEN (Diário de Justiça Eletrônico Nacional).'
     )
 )
 
