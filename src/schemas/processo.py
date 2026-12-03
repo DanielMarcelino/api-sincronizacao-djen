@@ -11,15 +11,15 @@ from core.configs import settings
 class ProcessoCreate(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    numero_processo_cnj: str = Field(
+    numero_cnj: str = Field(
         description=('Número do processo no padrão CNJ '
                      'NNNNNNN-DD.AAAA.J.TR.OOOO com ou sem máscara.')
     )
 
-    @field_validator('numero_processo_cnj', mode='after')
+    @field_validator('numero_cnj', mode='after')
     @staticmethod
-    def validar_cnj(numero_processo_cnj: str):
-        cnj_limpo = sub(r'\D', '', numero_processo_cnj)
+    def validar_cnj(numero_cnj: str):
+        cnj_limpo = sub(r'\D', '', numero_cnj)
         if len(cnj_limpo) != 20:
             raise ValueError(
                 'O número do processo está fora do padrão CNJ.')
@@ -30,7 +30,7 @@ class ProcessoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    numero_processo_cnj: str
+    numero_cnj: str
     criado_em: datetime
     ultima_atualizacao: Optional[datetime] = Field(
         default=None,
@@ -38,15 +38,15 @@ class ProcessoResponse(BaseModel):
                      'publicações realizada pela consulta à base do DJEN.')
     )
 
-    @field_validator('numero_processo_cnj', mode='after')
+    @field_validator('numero_cnj', mode='after')
     @staticmethod
-    def aplicar_mascara_cnj(numero_processo_cnj: str):
+    def aplicar_mascara_cnj(numero_cnj: str):
         """
         Aplica a máscara CNJ ao número do processo.
         Ex.: NNNNNNN-DD.AAAA.J.TR.OOOO.
         """
         return sub(r'(\d{7})(\d{2})(\d{4})(\d{1})(\d{2})(\d{4})',
-                   r'\g<1>-\g<2>.\g<3>.\g<4>.\g<5>.\g<6>', numero_processo_cnj)
+                   r'\g<1>-\g<2>.\g<3>.\g<4>.\g<5>.\g<6>', numero_cnj)
 
     @field_validator('criado_em', 'ultima_atualizacao', mode='after')
     @staticmethod

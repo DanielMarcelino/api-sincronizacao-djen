@@ -58,8 +58,8 @@ class BaseTest:
     async def _criar_processo(self, numero: str) -> ProcessoModel:
         async with self.db_session_factory() as session:
             numero = ProcessoCreate(
-                numero_processo_cnj=numero).numero_processo_cnj
-            processo = ProcessoModel(numero_processo_cnj=numero)
+                numero_cnj=numero).numero_cnj
+            processo = ProcessoModel(numero_cnj=numero)
             session.add(processo)
             await session.commit()
             await session.refresh(processo)

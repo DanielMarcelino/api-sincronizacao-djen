@@ -1,7 +1,7 @@
 -- 1. Cria a tabela "processos" se não existir
 CREATE TABLE IF NOT EXISTS processos (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    numero_processo_cnj VARCHAR(20) NOT NULL UNIQUE,
+    numero_cnj VARCHAR(20) NOT NULL UNIQUE,
     criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     ultima_atualizacao TIMESTAMPTZ
 );

@@ -31,28 +31,28 @@ class TestPostProcesso(RouterBaseTest):
     # -------------------------------------------------------- novo processo
     async def test_cadastra_novo_processo_retorna_201(self):
         response = await self.client.post(
-            self.URL, json={'numero_processo_cnj': self.NUMERO_CNJ}
+            self.URL, json={'numero_cnj': self.NUMERO_CNJ}
         )
 
         assert response.status_code == 201
         body = response.json()
-        assert body['numero_processo_cnj'] == self.NUMERO_CNJ
+        assert body['numero_cnj'] == self.NUMERO_CNJ
         assert 'id' in body
 
     async def test_novo_processo_e_persistido_no_banco(self):
         await self.client.post(
-            self.URL, json={'numero_processo_cnj': self.NUMERO_CNJ})
+            self.URL, json={'numero_cnj': self.NUMERO_CNJ})
 
         assert await self._contar_processos() == 1
         persistido = await self._obter_processo(1)
 
         # Persiste o número do processo sem a mascara CNJ
-        assert persistido.numero_processo_cnj == self.NUMERO_CNJ.replace(
+        assert persistido.numero_cnj == self.NUMERO_CNJ.replace(
             '.', '').replace('-', '')
 
     async def test_novo_processo_agenda_sincronizacao_em_background(self):
         response = await self.client.post(
-            self.URL, json={'numero_processo_cnj': self.NUMERO_CNJ}
+            self.URL, json={'numero_cnj': self.NUMERO_CNJ}
         )
 
         self.sincronizar_mock.assert_awaited_once_with(
@@ -64,20 +64,20 @@ class TestPostProcesso(RouterBaseTest):
         existente = await self._criar_processo(self.NUMERO_CNJ)
 
         response = await self.client.post(
-            self.URL, json={'numero_processo_cnj': self.NUMERO_CNJ}
+            self.URL, json={'numero_cnj': self.NUMERO_CNJ}
         )
 
         assert response.status_code == 200
         assert response.json()['id'] == existente.id
-        assert response.json()['numero_processo_cnj'] == self.NUMERO_CNJ
+        assert response.json()['numero_cnj'] == self.NUMERO_CNJ
 
     async def test_processo_existente_nao_duplica_registro(self):
         await self._criar_processo(self.NUMERO_CNJ)
 
         await self.client.post(
-            self.URL, json={'numero_processo_cnj': self.NUMERO_CNJ})
+            self.URL, json={'numero_cnj': self.NUMERO_CNJ})
         await self.client.post(
-            self.URL, json={'numero_processo_cnj': self.NUMERO_CNJ})
+            self.URL, json={'numero_cnj': self.NUMERO_CNJ})
 
         assert await self._contar_processos() == 1
 
@@ -85,7 +85,7 @@ class TestPostProcesso(RouterBaseTest):
         await self._criar_processo(self.NUMERO_CNJ)
 
         await self.client.post(
-            self.URL, json={'numero_processo_cnj': self.NUMERO_CNJ})
+            self.URL, json={'numero_cnj': self.NUMERO_CNJ})
 
         self.sincronizar_mock.assert_not_called()
 
@@ -93,10 +93,10 @@ class TestPostProcesso(RouterBaseTest):
         outro_numero = '0000002-45.2024.8.24.0001'
 
         r1 = await self.client.post(
-            self.URL, json={'numero_processo_cnj': self.NUMERO_CNJ}
+            self.URL, json={'numero_cnj': self.NUMERO_CNJ}
         )
         r2 = await self.client.post(
-            self.URL, json={'numero_processo_cnj': outro_numero}
+            self.URL, json={'numero_cnj': outro_numero}
         )
 
         assert r1.status_code == r2.status_code == 201
@@ -119,7 +119,7 @@ class TestPostProcesso(RouterBaseTest):
 
     async def test_numero_com_tipo_invalido_retorna_422(self):
         response = await self.client.post(
-            self.URL, json={'numero_processo_cnj': {'invalido': True}}
+            self.URL, json={'numero_cnj': {'invalido': True}}
         )
 
         assert response.status_code == 422
@@ -282,7 +282,7 @@ class TestGetProcessos(RouterBaseTest):
 
         (item,) = response.json()['items']
         assert item['id'] == processo.id
-        assert item['numero_processo_cnj'] == self._numero(1)
+        assert item['numero_cnj'] == self._numero(1)
         assert isinstance(item['criado_em'], str)
         assert isinstance(item['ultima_atualizacao'], None | str)
 
@@ -429,7 +429,7 @@ class TestGetProcesso(RouterBaseTest):
 
         body = response.json()
         assert body['id'] == processo.id
-        assert body['numero_processo_cnj'] == self.NUMERO_CNJ
+        assert body['numero_cnj'] == self.NUMERO_CNJ
         assert isinstance(body['criado_em'], str)
         assert isinstance(body['ultima_atualizacao'], None | str)
 
@@ -441,7 +441,7 @@ class TestGetProcesso(RouterBaseTest):
 
         body = response.json()
         assert body['id'] == alvo.id
-        assert body['numero_processo_cnj'] == self.OUTRO_NUMERO_CNJ
+        assert body['numero_cnj'] == self.OUTRO_NUMERO_CNJ
 
     async def test_consulta_nao_altera_o_banco(self):
         processo = await self._criar_processo(self.NUMERO_CNJ)

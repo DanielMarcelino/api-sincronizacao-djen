@@ -51,8 +51,8 @@ async def post_processo(processo_create: ProcessoCreate, response: Response,
                         db_session: AsyncSession = Depends(get_db_session)):
     async with db_session.begin():
         stmt = select(ProcessoModel).where(
-            ProcessoModel.numero_processo_cnj
-            == processo_create.numero_processo_cnj
+            ProcessoModel.numero_cnj
+            == processo_create.numero_cnj
         )
         result = await db_session.execute(stmt)
         processo_existente = result.scalar_one_or_none()
@@ -62,7 +62,7 @@ async def post_processo(processo_create: ProcessoCreate, response: Response,
             return processo_existente
 
         novo_processo = ProcessoModel(
-            numero_processo_cnj=processo_create.numero_processo_cnj)
+            numero_cnj=processo_create.numero_cnj)
         db_session.add(novo_processo)
         await db_session.commit()
 

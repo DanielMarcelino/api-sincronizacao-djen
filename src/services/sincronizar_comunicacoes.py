@@ -116,7 +116,7 @@ class SincronizadorComunicacoes:
         logging.info(
             ('Processo ID %d encontrado Número: %s '
              'Comunicações armazenadas: %d Última atualização: %s'),
-            self.processo_id, self.processo.numero_processo_cnj,
+            self.processo_id, self.processo.numero_cnj,
             len(self.ids_comunicacoes_armazenadas),
             (
                 self.processo.ultima_atualizacao
@@ -162,7 +162,7 @@ class SincronizadorComunicacoes:
              'no DJEN do processo ID %d Pagina: %d'),
             self.processo_id, pagina)
         parametros_busca = self._obter_parametros(
-            self.processo.numero_processo_cnj, pagina)
+            self.processo.numero_cnj, pagina)
         response = requests.get(url=settings.DJEN_API_URL,
                                 headers=self.HEADERS, params=parametros_busca)
         response.raise_for_status()

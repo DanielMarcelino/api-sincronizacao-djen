@@ -10,7 +10,7 @@ class ProcessoModel(DBBaseModel):
     __tablename__ = 'processos'
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    numero_processo_cnj: Mapped[str] = mapped_column(
+    numero_cnj: Mapped[str] = mapped_column(
         String(20), unique=True, index=True, nullable=False
     )
     criado_em: Mapped[datetime] = mapped_column(
