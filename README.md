@@ -4,6 +4,43 @@ API REST para cadastrar números de processos judiciais (padrão CNJ) e sincroni
 
 O projeto foi desenvolvido como teste prático para concorrer à vaga de Desenvolvedor de Software na empresa GnTech.
 
+
+**Sumário**
+
+- [1. Visão geral](#1-visão-geral)
+- [2. Stack](#2-stack)
+- [3. Arquitetura em camadas](#3-arquitetura-em-camadas)
+  - [3.1 Apresentação: api/ e schemas/](#31-apresentação-api-e-schemas)
+  - [3.2 Serviço: services/](#32-serviço-services)
+  - [3.3 Persistência: models/](#33-persistência-models)
+  - [3.4 Núcleo: core/](#34-núcleo-core)
+  - [3.5 Por que essa separação](#35-por-que-essa-separação)
+- [4. Endpoints](#4-endpoints)
+  - [Processos](#processos)
+  - [Comunicações](#comunicações)
+  - [Paginação](#paginação)
+  - [Exemplo](#exemplo)
+- [5. Fluxo de sincronização](#5-fluxo-de-sincronização)
+  - [API pública do DJEN](#api-pública-do-djen)
+  - [Como obter processos para testar](#como-obter-processos-para-testar)
+- [6. Decisões de projeto](#6-decisões-de-projeto)
+- [7. Como executar](#7-como-executar)
+  - [Pré-requisitos](#pré-requisitos)
+  - [Instalação](#instalação)
+  - [Configuração](#configuração)
+  - [Execução](#execução)
+  - [Serviços do Docker Compose](#serviços-do-docker-compose)
+  - [Banco de dados e persistência](#banco-de-dados-e-persistência)
+- [8. Testes](#8-testes)
+- [9. Estrutura de pastas](#9-estrutura-de-pastas)
+- [10. Próximos passos](#10-próximos-passos)
+  - [10.1 Sincronização em um worker separado da API](#101-sincronização-em-um-worker-separado-da-api)
+  - [10.2 Sincronização diária automática de todos os processos](#102-sincronização-diária-automática-de-todos-os-processos)
+  - [10.3 Autenticação, vínculo com usuários e notificação por webhook](#103-autenticação-vínculo-com-usuários-e-notificação-por-webhook)
+  - [10.4 Mais dados das publicações: partes e advogados](#104-mais-dados-das-publicações-partes-e-advogados)
+  - [10.5 Cadastro de OABs de advogados](#105-cadastro-de-oabs-de-advogados)
+
+
 ## 1. Visão geral
 
 O sistema resolve um problema simples: acompanhar publicações de processos sem consultar o DJEN manualmente.
