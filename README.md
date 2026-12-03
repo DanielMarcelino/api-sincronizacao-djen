@@ -238,10 +238,10 @@ A documentação OpenAPI (Swagger UI) fica em `http://localhost:8000/docs`. O co
 Os testes ficam em `tests/` e espelham a estrutura da aplicação: `tests/api/v1/routers/` cobre os endpoints de processos e comunicações, e `tests/services/` cobre o sincronizador. As classes herdam de `BaseTest` (`tests/base_test.py`), que cria, para cada teste, um banco SQLite em memória isolado; `tests/api/v1/routers/base_test.py` é a base específica dos testes de endpoints. A dependência `get_db_session` é substituída pelo banco de teste, e chamadas externas (DJEN e tarefas em segundo plano) são simuladas com mocks, então a suíte roda sem rede e sem PostgreSQL.
 
 ```bash
-docker compose run --build --rm djen-sync-api tox -v
+docker compose run --build --no-deps --rm djen-sync-api tox -v 
 ```
 
-O comando executa os testes tox (definido em `tox.ini`) dentro do contêiner da API, com saída detalhada (`-v`), e remove o contêiner ao final (`--rm`). A execução dos testes utiliza o SQLite como banco de dados em memória.
+O comando executa os testes pelo tox (definido em `tox.ini`) dentro do contêiner da API, com saída detalhada (`-v`), e remove o contêiner ao final (`--rm`). A execução dos testes utiliza o SQLite como banco de dados em memória.
 
 O que é coberto:
 
