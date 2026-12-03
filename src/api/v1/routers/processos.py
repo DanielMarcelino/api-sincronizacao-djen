@@ -17,7 +17,7 @@ from models.processo import ProcessoModel
 from schemas.processo import ProcessoCreate, ProcessoResponse
 from schemas.paginate import PaginatedResponse, paginate
 from core.deps import get_db_session
-from services.sincronizar_comunicacoes import sincronizar_comunicacoes
+from services.sincronizador import sincronizar_comunicacoes
 
 
 router = APIRouter()

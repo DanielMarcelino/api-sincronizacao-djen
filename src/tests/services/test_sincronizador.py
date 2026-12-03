@@ -9,7 +9,7 @@ from requests.exceptions import HTTPError
 from sqlalchemy.exc import NoResultFound
 from tenacity import RetryError
 
-from services.sincronizar_comunicacoes import (
+from services.sincronizador import (
     SincronizadorComunicacoes,
     sincronizar_comunicacoes,
 )
@@ -18,7 +18,7 @@ from tests.base_test import BaseTest
 
 
 NUMERO_CNJ = '0000001-23.2024.8.24.0001'
-MODULO = ('services.sincronizar_comunicacoes')
+MODULO = ('services.sincronizador')
 ITENS_POR_PAGINA = SincronizadorComunicacoes.ITENS_POR_PAGINA
 
 
