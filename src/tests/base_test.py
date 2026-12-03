@@ -103,7 +103,8 @@ class BaseTest:
 
     async def _criar_comunicacao(
         self, processo_id: int, djen_id: int,
-        data: date = date(2026, 12, 1)
+        data: date = date(2026, 12, 1),
+        link_inteiro_teor: str | None = None
     ) -> ComunicacaoModel:
         async with self.db_session_factory() as session:
             comunicacao = ComunicacaoModel(
@@ -114,8 +115,8 @@ class BaseTest:
                 tipo_comunicacao='Intimação',
                 orgao_julgador='1ª Vara Cível',
                 meio_publicacao='DJEN',
-                texto='texto',
-                link_inteiro_teor=None,
+                texto=f'texto {djen_id}',
+                link_inteiro_teor=link_inteiro_teor,
                 data_disponibilizacao=data,
             )
             session.add(comunicacao)

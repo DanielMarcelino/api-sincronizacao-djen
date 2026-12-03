@@ -303,3 +303,128 @@ class TestGetComunicacoes(RouterBaseTest):
 
         (erro,) = response.json()['detail']
         assert erro['loc'] == ['query', 'processo_id']
+
+
+class TestGetComunicacao(RouterBaseTest):
+    """Testes do endpoint GET /{comunicacao_id}."""
+
+    URL = URL_BASE + '{comunicacao_id}'
+    NUMERO_CNJ = '0000001-23.2024.8.24.0001'
+
+    def _url(self, comunicacao_id: int | str | float = 1) -> str:
+        return self.URL.format(comunicacao_id=comunicacao_id)
+
+    # ---------------------------------------------------- comunicação existe
+    async def test_comunicacao_existente_retorna_200(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+        comunicacao = await self._criar_comunicacao(processo.id, 1)
+
+        response = await self.client.get(self._url(comunicacao.id))
+
+        assert response.status_code == 200
+
+    async def test_retorna_dados_da_comunicacao(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+        comunicacao = await self._criar_comunicacao(
+            processo.id, djen_id=42, data=date(2024, 3, 15),
+            link_inteiro_teor='https://exemplo.com/42',
+        )
+
+        response = await self.client.get(self._url(comunicacao.id))
+
+        body = response.json()
+        assert body['id'] == comunicacao.id
+        assert body['djen_id'] == 42
+        assert body['sigla_tribunal'] == 'TJSC'
+        assert body['tipo_comunicacao'] == 'Intimação'
+        assert body['orgao_julgador'] == '1ª Vara Cível'
+        assert body['texto'] == 'texto 42'
+        assert body['link_inteiro_teor'] == 'https://exemplo.com/42'
+        assert body['data_disponibilizacao'] == '2024-03-15'
+        assert body['link_certidao'] == (
+            settings.DJEN_API_URL + '/' + comunicacao.djen_hash + '/certidao'
+        )
+
+    async def test_link_nulo_e_retornado_como_nulo(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+        comunicacao = await self._criar_comunicacao(
+            processo.id, 1, link_inteiro_teor=None
+        )
+
+        response = await self.client.get(self._url(comunicacao.id))
+
+        assert response.json()['link_inteiro_teor'] is None
+
+    async def test_retorna_apenas_a_comunicacao_solicitada(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+        await self._criar_comunicacao(processo.id, 1)
+        alvo = await self._criar_comunicacao(processo.id, 2)
+
+        response = await self.client.get(self._url(alvo.id))
+
+        body = response.json()
+        assert body['id'] == alvo.id
+        assert body['djen_id'] == 2
+
+    async def test_url_usa_id_interno_e_nao_o_djen_id(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+        # djen_id muito diferente do id interno
+        comunicacao = await self._criar_comunicacao(
+            processo.id, djen_id=987654
+        )
+
+        por_id = await self.client.get(self._url(comunicacao.id))
+        por_djen_id = await self.client.get(self._url(987654))
+
+        assert por_id.status_code == 200
+        assert por_djen_id.status_code == 404
+
+    async def test_consulta_nao_altera_o_banco(self):
+        processo = await self._criar_processo(self.NUMERO_CNJ)
+        comunicacao = await self._criar_comunicacao(processo.id, 1)
+
+        await self.client.get(self._url(comunicacao.id))
+        await self.client.get(self._url(comunicacao.id))
+
+        assert await self._contar_processos() == 1
+        assert await self._contar_comunicacoes() == 1
+
+    # ------------------------------------------------ comunicação inexistente
+    async def test_comunicacao_inexistente_retorna_404(self):
+        response = await self.client.get(self._url(999))
+
+        assert response.status_code == 404
+
+    async def test_comunicacao_inexistente_retorna_detail_com_o_id(self):
+        response = await self.client.get(self._url(999))
+
+        assert response.json() == {
+            'detail': 'Não existe comunicação com ID 999.'
+        }
+
+    async def test_id_zero_retorna_404(self):
+        response = await self.client.get(self._url(0))
+
+        assert response.status_code == 404
+
+    async def test_id_negativo_retorna_404(self):
+        response = await self.client.get(self._url(-1))
+
+        assert response.status_code == 404
+
+    # ------------------------------------------------------------ validação
+    async def test_id_nao_numerico_retorna_422(self):
+        response = await self.client.get(self._url('abc'))
+
+        assert response.status_code == 422
+
+    async def test_id_decimal_retorna_422(self):
+        response = await self.client.get(self._url('1.5'))
+
+        assert response.status_code == 422
+
+    async def test_422_aponta_o_parametro_invalido(self):
+        response = await self.client.get(self._url('abc'))
+
+        (erro,) = response.json()['detail']
+        assert erro['loc'] == ['path', 'comunicacao_id']
