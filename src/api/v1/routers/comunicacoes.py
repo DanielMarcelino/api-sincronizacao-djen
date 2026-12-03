@@ -22,9 +22,10 @@ router = APIRouter()
     '/',
     description=(
         'Este endpoint retorna a lista de comunicações '
-        'sincronizadas ordenadas pela data de disponibilização no '
-        'DJEN. Mais recentes primeiro.'),
-    summary='Método de consulta e busca das comunicações sincronizadas.',
+        'sincronizadas ordenadas pela data de disponibilização'
+        ' em ordem decrescente.'),
+    summary=('Método de listagem  das comunicações sincronizadas com suporte '
+             'a filtro pelo ID do processo.'),
     status_code=status.HTTP_200_OK,
     response_model=PaginatedResponse[ComunicacaoResponse])
 async def get_comunicacoes(
@@ -56,7 +57,8 @@ async def get_comunicacoes(
 @router.get(
     '/{comunicacao_id}',
     description=('Este endpoint retorna os dados de '
-                 'uma comunicação individual.'),
+                 'uma comunicação processual identificada pelo '
+                 'seu ID interno.'),
     summary='Método de consulta de uma comunicação individual.',
     status_code=status.HTTP_200_OK,
     response_model=ComunicacaoResponse,
@@ -79,7 +81,7 @@ async def get_comunicacoes(
     }
 )
 async def get_comunicacao(
-    comunicacao_id: int = Path(description='ID de uma comunicação'),
+    comunicacao_id: int = Path(description='ID interno de uma comunicação'),
     db_session: AsyncSession = Depends(get_db_session)
 ):
     query = select(ComunicacaoModel).where(
