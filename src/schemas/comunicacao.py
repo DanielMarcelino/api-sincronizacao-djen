@@ -4,6 +4,7 @@ from typing import Optional
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Field,
     field_validator,
     model_validator
 )
@@ -15,7 +16,7 @@ class ComunicacaoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True, validate_assignment=True)
 
     id: int
-    fk_comunicacao_processo_id: int
+    fk_comunicacao_processo_id: int = Field(serialization_alias='processo_id')
     djen_id: int
     djen_hash: str
     sigla_tribunal: str
