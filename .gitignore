@@ -1,6 +1,5 @@
 # local_storage
-local_storage/
-teste_local_storage/
+postgresql/data
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
