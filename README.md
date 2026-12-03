@@ -163,6 +163,31 @@ POST /processos/            POST /processos/{id}/sincronizar
         atualiza ultima_atualizacao do processo
 ```
 
+### API pública do DJEN
+
+As comunicações vêm da API pública do DJEN, documentada oficialmente em [comunicaapi.pje.jus.br/swagger](https://comunicaapi.pje.jus.br/swagger/index.html). O projeto a consome sem credenciais, e a URL de consulta é configurada em `DJEN_API_URL` (`core/configs.py`).
+
+A sincronização usa estes parâmetros de consulta:
+
+| Parâmetro | Uso no projeto |
+| --- | --- |
+| `numeroProcesso` | Número CNJ do processo cadastrado |
+| `dataDisponibilizacaoInicio` e `dataDisponibilizacaoFim` | Intervalo de datas de disponibilização da busca |
+| `pagina` | Página de resultados, a partir de 1 |
+| `itensPorPagina` | Itens por página (o projeto usa 99) |
+
+A resposta traz o total de publicações (`count`) e a lista da página (`items`), que o serviço percorre página a página.
+
+### Como obter processos para testar
+
+Para testar a API, é preciso um número de processo que tenha comunicações publicadas no DJEN. Dá para encontrá-lo no portal oficial:
+
+1. Acesse o [portal do DJEN](https://comunica.pje.jus.br/).
+2. Selecione um estado ou tribunal.
+3. Filtre por uma data de um dia útil.
+4. Copie o número de um processo dos resultados.
+5. Cadastre o número com `POST /processos/`. Após alguns instantes, as publicações ficam disponíveis em `GET /comunicacoes/?processo_id=<id>`.
+
 ## 6. Decisões de projeto
 
 - **Processamento em segundo plano:** o cadastro responde na hora; a busca no DJEN, que pode ser lenta ou instável, não bloqueia o cliente.
