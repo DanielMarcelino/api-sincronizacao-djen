@@ -30,7 +30,6 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Copia o código da aplicação
 COPY ./src .
 
-
 # Evita arquivos .pyc e ativa logs em tempo real no terminal
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
